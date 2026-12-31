@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Asistente de Batalla AoS 4ª - Seraphon</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card2: #273549;
+    --border: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --gold: #eab308;
+    --teal: #14b8a6;
+    --pasiva: #16a34a;
+    --despliegue: #0284c7;
+    --inicio: #0d9488;
+    --heroe: #ca8a04;
+    --movimiento: #64748b;
+    --disparo: #2563eb;
+    --carga: #ea580c;
+    --combate: #dc2626;
+    --fin: #7e22ce;
+    --reaccion: #be123c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 80px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    border-bottom: 1px solid var(--border); padding: 12px 16px; position: sticky; top: 0; z-index: 30;
+  }
+  .top-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+  h1 { margin: 0; font-size: 1.15rem; color: #5eead4; letter-spacing: 0.5px; }
+  .sub { font-size: 0.75rem; color: var(--muted); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+  .pill-box {
+    background: rgba(15,23,42,0.75); border: 1px solid var(--border); border-radius: 10px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
+  }
+  button {
+    background: var(--card2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 11px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary { background: #0d9488; border-color: #14b8a6; color: #fff; }
+  button.warn { background: #854d0e; border-color: #eab308; color: #fef08a; }
+  button.danger { background: #991b1b; border-color: #ef4444; }
+  button.active-turn { background: #0284c7; border-color: #38bdf8; }
+  button.enemy-turn { background: #be123c; border-color: #fb7185; }
+  .nav-tabs {
+    display: flex; gap: 6px; padding: 10px 16px; background: #0b1120; border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .nav-tabs button { flex: 1; min-width: 110px; padding: 9px; font-size: 0.9rem; }
+  .nav-tabs button.selected { background: var(--teal); color: #042f2e; border-color: #5eead4; }
+  .container { max-width: 1050px; margin: 0 auto; padding: 14px; }
+  .asterisms-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px;
+  }
+  .ast-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+    display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.82rem;
+  }
+  .ast-card.on { border-color: var(--gold); background: rgba(234, 179, 8, 0.14); }
+  .phases-bar {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 12px;
+  }
+  .phase-btn {
+    white-space: nowrap; border-radius: 999px; padding: 7px 14px; font-size: 0.82rem; border: 2px solid transparent;
+  }
+  .phase-btn.selected { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,0.25); }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+    text-transform: uppercase; color: #fff;
+  }
+  .b-pasiva { background: var(--pasiva); }
+  .b-despliegue { background: var(--despliegue); }
+  .b-inicio { background: var(--inicio); }
+  .b-heroe { background: var(--heroe); }
+  .b-movimiento { background: var(--movimiento); }
+  .b-disparo { background: var(--disparo); }
+  .b-carga { background: var(--carga); }
+  .b-combate { background: var(--combate); }
+  .b-fin { background: var(--fin); }
+  .b-reaccion { background: var(--reaccion); }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .card.used { opacity: 0.45; }
+  .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+  .card-title { font-weight: 700; font-size: 0.98rem; }
+  .card-unit { font-size: 0.78rem; color: #5eead4; font-weight: 600; }
+  .card-freq { font-size: 0.76rem; color: var(--muted); margin-bottom: 6px; }
+  .card-eff { font-size: 0.88rem; line-height: 1.4; }
+  .kw-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+  .kw { background: #0f172a; border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; font-size: 0.7rem; color: var(--muted); }
+  .kw.alert { border-color: var(--gold); color: #fef08a; background: rgba(234,179,8,0.18); }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+  select, input[type="text"], textarea {
+    width: 100%; background: #0f172a; color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-size: 0.88rem; font-family: inherit;
+  }
+  .stat-strip { display: flex; gap: 8px; font-size: 0.78rem; margin: 6px 0; flex-wrap: wrap; }
+  .stat-box { background: #0f172a; padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 6px; }
+  th, td { border-bottom: 1px solid var(--border); padding: 4px 6px; text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .empty { text-align: center; padding: 28px; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center;
+    justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 600px;
+    width: 100%; max-height: 88vh; overflow-y: auto; padding: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top-row">
+    <div>
+      <h1>🦎 SERAPHON · AoS 4ª Edición</h1>
+      <div class="sub" id="dbMeta">Base de datos local · Lista para iPad y Mac</div>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button onclick="resetTurn()">Nuevo Turno</button>
+      <button class="danger" onclick="resetBattle()">Reiniciar Batalla</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="pill-box">
+      <span>Ronda:</span>
+      <button onclick="chgStat('round',-1)">-</button>
+      <strong id="roundVal">1</strong>
+      <button onclick="chgStat('round',1)">+</button>
+    </div>
+    <button id="turnBtn" class="active-turn" onclick="toggleTurn()">🟢 MI TURNO</button>
+    <div class="pill-box">
+      <span>PM:</span>
+      <button onclick="chgStat('cp',-1)">-</button>
+      <strong id="cpVal">4</strong>
+      <button onclick="chgStat('cp',1)">+</button>
+    </div>
+    <div class="pill-box">
+      <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+        <input type="checkbox" id="aqshyChk" onchange="toggleAqshy()" />
+        <span>🔥 Aqshy</span>
+      </label>
+      <span id="furyBox" style="display:none;align-items:center;gap:4px;">
+        | Furia:
+        <button onclick="chgStat('fury',-1)">-</button>
+        <strong id="furyVal">0</strong>
+        <button onclick="chgStat('fury',1)">+</button>
+      </span>
+    </div>
+  </div>
+</header>
+
+<div class="nav-tabs">
+  <button id="tab-play" class="selected" onclick="setTab('play')">⚔️ En Mesa (Fases)</button>
+  <button id="tab-roster" onclick="setTab('roster')">📋 Mi Lista (<span id="rosterCount">0</span>)</button>
+  <button id="tab-db" onclick="setTab('db')">🗄️ Base de Datos & JSON</button>
+</div>
+
+<div class="container">
+  <!-- VISTA EN MESA -->
+  <div id="view-play">
+    <div class="asterisms-bar" id="asterismsBar"></div>
+    <div class="phases-bar" id="phasesBar"></div>
+    <div id="abilitiesFeed"></div>
+  </div>
+
+  <!-- VISTA MI LISTA -->
+  <div id="view-roster" style="display:none;">
+    <div class="card">
+      <div class="card-title" style="margin-bottom:8px;">Configuración de Ejército</div>
+      <div class="grid-2">
+        <div>
+          <label class="sub">Formación de Batalla</label>
+          <select id="selFormacion" onchange="saveRosterConfig()"></select>
+        </div>
+        <div>
+          <label class="sub">Rasgo Heroico</label>
+          <select id="selRasgo" onchange="saveRosterConfig()"></select>
+        </div>
+        <div>
+          <label class="sub">Artefacto de Poder</label>
+          <select id="selArtefacto" onchange="saveRosterConfig()"></select>
+        </div>
+        <div>
+          <label class="sub">Rasgo Monstruoso (Aqshy)</label>
+          <select id="selMonstruoso" onchange="saveRosterConfig()"></select>
+        </div>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:14px; flex-wrap:wrap; font-size:0.86rem;">
+        <label><input type="checkbox" id="chkHechizos" checked onchange="saveRosterConfig()" /> Incluir Saber de Hechizos</label>
+        <label><input type="checkbox" id="chkPlegarias" checked onchange="saveRosterConfig()" /> Incluir Saber de Plegarias</label>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px;">
+      <strong>Selecciona las unidades de tu lista:</strong>
+      <input type="text" id="rosterSearch" placeholder="Buscar unidad..." style="max-width:220px;" oninput="renderRoster()" />
+    </div>
+    <div class="grid-2" id="rosterUnits"></div>
+  </div>
+
+  <!-- VISTA BASE DE DATOS -->
+  <div id="view-db" style="display:none;">
+    <div class="card">
+      <div class="card-title">Sincronización MacBook ↔ iPad (JSON)</div>
+      <p class="sub" style="margin:6px 0 10px;">Importa aquí tu archivo <code>seraphon-db.json</code> desde iCloud Drive o exporta tus cambios.</p>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <label class="primary" style="padding:7px 12px; border-radius:8px; cursor:pointer; font-size:0.85rem; font-weight:600;">
+          📥 Importar JSON
+          <input type="file" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+        </label>
+        <button onclick="exportJSON()">📤 Exportar JSON</button>
+        <button id="filterAlertBtn" class="warn" onclick="toggleAlertFilter()">⚠️ Pendientes de Revisar Claves (<span id="alertCount">0</span>)</button>
+      </div>
+    </div>
+    <div style="margin-bottom:8px;">
+      <input type="text" id="dbSearch" placeholder="Filtrar warscrolls por nombre o clave..." oninput="renderDB()" />
+    </div>
+    <div id="dbList"></div>
+  </div>
+</div>
+
+<!-- MODAL EDICIÓN -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="editTitle">Editar Unidad</strong>
+      <button onclick="closeModal()">✕</button>
+    </div>
+    <input type="hidden" id="editId" />
+    <label class="sub">Nombre</label>
+    <input type="text" id="editNombre" style="margin-bottom:8px;" />
+    <div class="grid-2" style="margin-bottom:8px;">
+      <div><label class="sub">Mov</label><input type="text" id="editMov" /></div>
+      <div><label class="sub">Salud</label><input type="text" id="editSalud" /></div>
+      <div><label class="sub">Salvación</label><input type="text" id="editSalv" /></div>
+      <div><label class="sub">Control</label><input type="text" id="editCtrl" /></div>
+    </div>
+    <label class="sub">Claves (separadas por comas — borra REVISAR_CLAVES cuando estén listas)</label>
+    <input type="text" id="editClaves" style="margin-bottom:8px;" />
+    <label class="sub">Habilidades (JSON)</label>
+    <textarea id="editHabs" rows="8" style="font-family:monospace; font-size:0.78rem;"></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button onclick="closeModal()">Cancelar</button>
+      <button class="primary" onclick="saveUnitEdit()">Guardar Cambios</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  { id: 'todas', label: 'Todas', cls: 'b-inicio' },
+  { id: 'pasiva', label: 'Pasivas / Auras', cls: 'b-pasiva' },
+  { id: 'despliegue', label: 'Despliegue', cls: 'b-despliegue' },
+  { id: 'inicio', label: 'Inicio Turno', cls: 'b-inicio' },
+  { id: 'heroe', label: 'Fase Héroe', cls: 'b-heroe' },
+  { id: 'movimiento', label: 'Movimiento', cls: 'b-movimiento' },
+  { id: 'disparo', label: 'Disparo', cls: 'b-disparo' },
+  { id: 'carga', label: 'Carga', cls: 'b-carga' },
+  { id: 'combate', label: 'Combate', cls: 'b-combate' },
+  { id: 'fin', label: 'Fin Turno', cls: 'b-fin' },
+  { id: 'reaccion', label: 'Reacciones', cls: 'b-reaccion' }
+];
+
+const DEFAULT_DB = {
+  version: "1.0.0-alpha",
+  faccion: "Seraphon",
+  reglas_faccion: {
+    rasgos_batalla: [
+      { id: "gran_plan_voluntad", nombre: "Voluntad de los Ancestrales", fase: "despliegue", turno: "propio", frecuencia: "Una vez por batalla", efecto: "Designa 1 asterismo para contemplarlo: Espirales de Sotek, Rayos de Chotec, Fauces de Itzl u Ojo de Tepok.", claves: ["ASTERISMO"] },
+      { id: "gran_plan_atender", nombre: "Atender a las Estrellas", fase: "inicio", turno: "cualquiera", frecuencia: "Inicio de cualquier turno", efecto: "Si cumples un estadio elegido del Gran Plan aún no completado, lo completas y contemplas 1 asterismo adicional.", claves: ["ASTERISMO"] },
+      { id: "asterismo_sotek", nombre: "Espirales de Sotek", fase: "heroe", turno: "cualquiera", frecuencia: "Una vez por ronda (Ejército)", efecto: "Requiere Espirales de Sotek. Elige 1 unidad SERAFONES amiga (2 con 3+ asterismos). Resta 1 a los Ataques de combate de 1 enemigo trabado con cada blanco el resto del turno.", claves: ["ASTERISMO"] },
+      { id: "asterismo_chotec", nombre: "Rayos de Chotec", fase: "movimiento", turno: "cualquiera", frecuencia: "Una vez por ronda (Ejército)", efecto: "Requiere Rayos de Chotec. Elige 1 unidad SERAFONES amiga (2 con 3+ asterismos). Puede usar DISPARAR y/o CARGA aunque haya usado CORRER este turno.", claves: ["ASTERISMO"] },
+      { id: "asterismo_itzl", nombre: "Fauces de Itzl", fase: "combate", turno: "cualquiera", frecuencia: "Una vez por ronda (Ejército)", efecto: "Requiere Fauces de Itzl. Elige 1 unidad SERAFONES amiga (2 con 3+ asterismos). A 6" o menos de un enemigo dañado: +1 Ataques a armas Acompañante (+1 Daño si es MONSTRUO).", claves: ["ASTERISMO"] },
+      { id: "asterismo_tepok", nombre: "Ojo de Tepok", fase: "heroe", turno: "cualquiera", frecuencia: "Una vez por ronda (Ejército)", efecto: "Requiere Ojo de Tepok. Elige 1 unidad SERAFONES amiga (2 con 3+ asterismos). En su siguiente HECHIZO o PLEGARIA este turno, tira +1D6 (máx 3) y retira 1 dado.", claves: ["ASTERISMO"] }
+    ],
+    formaciones: [
+      { id: "hueste_golpetrueno", nombre: "Hueste Golpetrueno - Baluartes Vivientes", fase: "pasiva", efecto: "Unidades SERAFONES amigas tienen SALVAGUARDA (6+) completamente a 12" de un MONSTRUO SERAFONES amigo." },
+      { id: "hueste_colmillorradiante", nombre: "Hueste Colmillorradiante - Domabestias Expertos", fase: "pasiva", efecto: "Las armas Acompañante de unidades SERAFONES amigas pueden verse afectadas por HECHIZO o PLEGARIA amigas." },
+      { id: "hueste_golpesombra", nombre: "Hueste Golpesombra - Acechadores Sigilosos", fase: "heroe", frecuencia: "Una vez por turno (Ejército) - Tu fase de héroe", efecto: "Elige 1 terreno. Unidades SERAFONES no MONSTRUO completamente a 3" solo son visibles para enemigos en su zona de combate." },
+      { id: "hueste_plumaveloz", nombre: "Hueste Plumaveloz - Hostigadores Ágiles", fase: "fin", frecuencia: "Una vez por turno (Ejército) - Final de tu turno", efecto: "Hasta 3 unidades SERAFONES amigas no trabadas mueven 1D6" sin pasar ni acabar trabadas." }
+    ],
+    rasgos_heroicos: [
+      { id: "cazador_elegido", fuente: "Tomo", nombre: "Cazador Elegido", fase: "despliegue", efecto: "Elige 1 enemigo con Salud >= este Héroe. Mientras viva: +2" Mov a INFANTERÍA SERAFONES amiga completamente a 12". Si muere: blanco adicional de ASTERISMOS." },
+      { id: "receptividad_arcana", fuente: "Tomo", nombre: "Receptividad Arcana", fase: "pasiva", efecto: "Unidades SERAFONES amigas completamente a 18" pueden medir alcance y visibilidad de HECHIZO, DISIPAR o DESTERRAR desde este Héroe." },
+      { id: "ser_estelar", fuente: "Tomo", nombre: "Ser Estelar", fase: "pasiva", efecto: "Ignora modificadores positivos y negativos a las tiradas de salvación de esta unidad." },
+      { id: "determinacion_arcana", fuente: "Aqshy", nombre: "Determinación Arcana", fase: "pasiva", efecto: "+10 a Control completamente a 12" de una MANIFESTACIÓN amiga." },
+      { id: "tranquilo_compuesto", fuente: "Aqshy", nombre: "Tranquilo y Compuesto", fase: "fin", efecto: "Una vez por batalla (Final de tu turno): reduce hasta en 3 ambos niveles de furia en igual cantidad." },
+      { id: "senor_tiempo_espacio", fuente: "Aqshy", nombre: "Señor del Tiempo y el Espacio (Solo Slann)", fase: "fin", efecto: "Final de tu turno: +1 punto por unidad SERAFONES amiga completamente a 12" sin usar MOVIMIENTO. Con 5+, mitad de Mov a hasta 3 enemigos a 18" en su siguiente turno." }
+    ],
+    rasgos_monstruosos: [
+      { id: "trituraarmaduras", fuente: "Aqshy", nombre: "Trituraarmaduras", fase: "combate", efecto: "Cualquier fase de combate: elige 1 enemigo trabado y gasta 1 dado de rabia para restarle 1 a la salvación el resto del turno." },
+      { id: "golpetazo_titanico", fuente: "Aqshy", nombre: "Golpetazo Titánico", fase: "combate", efecto: "Tu fase de combate: tira 1D6 (+1 si cargó) contra enemigo trabado; con 3+, ATACAR ÚLTIMO el resto del turno." },
+      { id: "camuflaje_camaleonico", fuente: "Aqshy", nombre: "Camuflaje Camaleónico", fase: "pasiva", efecto: "Mientras no haya usado MOVIMIENTO este turno, no es visible a más de 12"." }
+    ],
+    artefactos: [
+      { id: "familiar_coatl", nombre: "Familiar Coatl", fase: "heroe", efecto: "Una vez por batalla: elige 1 MAGO o SACERDOTE SERAFONES amigo visible completamente a 12"; su siguiente lanzamiento o cántico cuenta como 7 inmodificable." },
+      { id: "cresta_chotec", nombre: "Cresta de Chotec", fase: "disparo", efecto: "Tu fase de disparo: línea recta a 6" (+2" por asterismo). Tira 1D3 por unidad atravesada; con 2+ sufre ese daño mortal." },
+      { id: "almanaque_dorado", nombre: "Almanaque Dorado", fase: "movimiento", efecto: "Una vez por batalla (Tu fase de movimiento): redespliega esta unidad y hasta 1 unidad SERAFONES amiga completamente a 12" a >9" de enemigos." }
+    ],
+    hechizos: [
+      { id: "celestita_potenciada", nombre: "Celestita Potenciada (7+)", claves: ["HECHIZO", "SIN LÍMITE"], efecto: "Blanco: 1 unidad SAURIOS o KROXIGORES amiga visible completamente a 12". +1 Perforar en combate el resto del turno." },
+      { id: "invocar_cometa", nombre: "Invocar Cometa (6+)", claves: ["HECHIZO"], efecto: "Punto a 18": enemigos a 3" sufren 1D3 daños mortales." },
+      { id: "refuerzos_celestiales", nombre: "Refuerzos Celestiales (7+)", claves: ["HECHIZO"], efecto: "(-1 en turno rival). Devuelve unidad SERAFONES eliminada (no HÉROE/MONSTRUO) a mitad de efectivos completamente a 12" y >9" de enemigos." }
+    ],
+    plegarias: [
+      { id: "mordisco_chotec", nombre: "Mordisco de Chotec (4+)", claves: ["PLEGARIA", "SIN LÍMITE"], efecto: "1 unidad SERAFONES amiga visible completamente a 12" (2 con 8+) gana Crít. (2 impactos) en combate hasta tu siguiente fase de héroe." },
+      { id: "ensenanzas_tepok", nombre: "Enseñanzas de Tepok (3+)", claves: ["PLEGARIA"], efecto: "1 unidad SERAFONES amiga en objetivo controlado ignora Carga (+1 Daño) (con 7+, ignora habilidades de armas salvo Acompañante)." },
+      { id: "velocidad_huanchi", nombre: "Velocidad de Huanchi (4+)", claves: ["PLEGARIA"], efecto: "1 unidad ESLIZONES amiga no trabada mueve 5" (8" con 7+) sin trabarse; cuenta como CORRER." }
+    ]
+  },
+  unidades: [
+    { id: "slann_tomo", nombre: "Señor Estelar Slann (Tomo)", fuente: "Tomo", mov: "6"", salud: 9, salvacion: "5+", control: 2, claves_revisar: true, claves: ["REVISAR_CLAVES", "SEÑOR DE LA GUERRA", "HÉROE", "MAGO (3)", "SLANN"], armas: [], habilidades: [{ nombre: "Voluntad de los Slann", fase: "heroe", frecuencia: "Hechizo (6+)", efecto: "Unidades SERAFONES amigas visibles completamente a 9" disputan el mismo objetivo." }] }
+  ]
+};
+
+let db = JSON.parse(localStorage.getItem('aos4_seraphon_db')) || DEFAULT_DB;
+let state = JSON.parse(localStorage.getItem('aos4_seraphon_state')) || {
+  round: 1, myTurn: true, cp: 4, aqshy: false, fury: 0,
+  asterisms: { sotek: false, chotec: false, itzl: false, tepok: false },
+  phase: 'todas', used: {},
+  roster: { units: ['slann_tomo'], formacion: 'hueste_golpetrueno', rasgo: '', artefacto: '', monstruoso: '', hechizos: true, plegarias: true },
+  onlyAlerts: false
+};
+
+function persist() {
+  localStorage.setItem('aos4_seraphon_db', JSON.stringify(db));
+  localStorage.setItem('aos4_seraphon_state', JSON.stringify(state));
+}
+
+function chgStat(k, d) {
+  state[k] = Math.max(0, (state[k] || 0) + d);
+  if (k === 'round') state[k] = Math.min(5, Math.max(1, state[k]));
+  if (k === 'fury') state[k] = Math.min(7, state[k]);
+  persist(); renderHeader();
+}
+
+function toggleTurn() { state.myTurn = !state.myTurn; persist(); renderHeader(); renderPlay(); }
+function toggleAqshy() { state.aqshy = document.getElementById('aqshyChk').checked; persist(); renderHeader(); }
+function resetTurn() { state.used = {}; persist(); renderPlay(); }
+function resetBattle() {
+  state.round = 1; state.cp = 4; state.fury = 0; state.used = {};
+  state.asterisms = { sotek: false, chotec: false, itzl: false, tepok: false };
+  persist(); renderAll();
+}
+
+function setTab(t) {
+  ['play', 'roster', 'db'].forEach(x => {
+    document.getElementById('view-' + x).style.display = x === t ? 'block' : 'none';
+    document.getElementById('tab-' + x).classList.toggle('selected', x === t);
+  });
+  if (t === 'play') renderPlay();
+  if (t === 'roster') renderRoster();
+  if (t === 'db') renderDB();
+}
+
+function renderHeader() {
+  document.getElementById('roundVal').textContent = state.round;
+  document.getElementById('cpVal').textContent = state.cp;
+  document.getElementById('furyVal').textContent = state.fury;
+  document.getElementById('aqshyChk').checked = state.aqshy;
+  document.getElementById('furyBox').style.display = state.aqshy ? 'inline-flex' : 'none';
+  const tb = document.getElementById('turnBtn');
+  tb.textContent = state.myTurn ? '🟢 MI TURNO' : '🔴 TURNO RIVAL';
+  tb.className = state.myTurn ? 'active-turn' : 'enemy-turn';
+  document.getElementById('rosterCount').textContent = state.roster.units.length;
+  const alerts = (db.unidades || []).filter(u => u.claves_revisar || (u.claves || []).includes('REVISAR_CLAVES')).length;
+  document.getElementById('alertCount').textContent = alerts;
+  document.getElementById('dbMeta').textContent = `${db.unidades.length} warscrolls cargados · v${db.version || '1.0'}`;
+}
+
+function renderPlay() {
+  const astDefs = [
+    { k: 'sotek', label: '🐍 Espirales de Sotek' },
+    { k: 'chotec', label: '☀️ Rayos de Chotec' },
+    { k: 'itzl', label: '🦖 Fauces de Itzl' },
+    { k: 'tepok', label: '🔮 Ojo de Tepok' }
+  ];
+  document.getElementById('asterismsBar').innerHTML = astDefs.map(a => `
+    <div class="ast-card ${state.asterisms[a.k] ? 'on' : ''}" onclick="toggleAst('${a.k}')">
+      <input type="checkbox" ${state.asterisms[a.k] ? 'checked' : ''} style="pointer-events:none;" />
+      <span>${a.label}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('phasesBar').innerHTML = PHASES.map(p => `
+    <button class="phase-btn ${p.cls} ${state.phase === p.id ? 'selected' : ''}" onclick="setPhase('${p.id}')">${p.label}</button>
+  `).join('');
+
+  let items = [];
+  const rf = db.reglas_faccion || {};
+  (rf.rasgos_batalla || []).forEach(r => items.push({ uid: r.id, unit: 'Rasgo de Batalla', ...r }));
+  const form = (rf.formaciones || []).find(f => f.id === state.roster.formacion);
+  if (form) items.push({ uid: form.id, unit: 'Formación de Batalla', ...form });
+  const rasgo = (rf.rasgos_heroicos || []).find(r => r.id === state.roster.rasgo);
+  if (rasgo) items.push({ uid: rasgo.id, unit: 'Rasgo Heroico', ...rasgo });
+  const art = (rf.artefactos || []).find(a => a.id === state.roster.artefacto);
+  if (art) items.push({ uid: art.id, unit: 'Artefacto de Poder', ...art });
+  const monst = (rf.rasgos_monstruosos || []).find(m => m.id === state.roster.monstruoso);
+  if (monst) items.push({ uid: monst.id, unit: 'Rasgo Monstruoso', ...monst });
+  if (state.roster.hechizos) (rf.hechizos || []).forEach(h => items.push({ uid: h.id, unit: 'Saber de Hechizos', fase: 'heroe', frecuencia: 'Tu fase de héroe - Hechizo ' + (h.dificultad || ''), ...h }));
+  if (state.roster.plegarias) (rf.plegarias || []).forEach(p => items.push({ uid: p.id, unit: 'Saber de Plegarias', fase: 'heroe', frecuencia: 'Tu fase de héroe - Plegaria ' + (p.dificultad || ''), ...p }));
+
+  (db.unidades || []).filter(u => state.roster.units.includes(u.id)).forEach(u => {
+    (u.habilidades || []).forEach((h, idx) => {
+      items.push({ uid: `${u.id}_${idx}`, unit: u.nombre, claves: u.claves, ...h });
+    });
+  });
+
+  const filtered = items.filter(it => {
+    if (state.phase !== 'todas' && it.fase !== state.phase) return false;
+    const freq = (it.frecuencia || '').toLowerCase();
+    if (!state.myTurn && freq.includes('tu fase') && !freq.includes('reacción') && !freq.includes('cualquier')) return false;
+    return true;
+  });
+
+  const feed = document.getElementById('abilitiesFeed');
+  if (!filtered.length) {
+    feed.innerHTML = `<div class="empty">No hay habilidades activas para este filtro/turno. Prueba otra fase o añade unidades en <b>Mi Lista</b>.</div>`;
+    return;
+  }
+  feed.innerHTML = filtered.map(it => {
+    const isUsed = !!state.used[it.uid];
+    const pObj = PHASES.find(p => p.id === it.fase) || PHASES[1];
+    return `
+      <div class="card ${isUsed ? 'used' : ''}">
+        <div class="card-head">
+          <div>
+            <div class="card-unit">${it.unit}</div>
+            <div class="card-title">${it.nombre}</div>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span class="badge ${pObj.cls}">${pObj.label}</span>
+            <button onclick="toggleUsed('${it.uid}')">${isUsed ? '↩️ Usada' : '✓ Marcar'}</button>
+          </div>
+        </div>
+        ${it.frecuencia ? `<div class="card-freq">${it.frecuencia}</div>` : ''}
+        <div class="card-eff">${it.efecto}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleAst(k) { state.asterisms[k] = !state.asterisms[k]; persist(); renderPlay(); }
+function setPhase(p) { state.phase = p; persist(); renderPlay(); }
+function toggleUsed(uid) { state.used[uid] = !state.used[uid]; persist(); renderPlay(); }
+
+function renderRoster() {
+  const rf = db.reglas_faccion || {};
+  const fillSel = (elId, arr, cur) => {
+    document.getElementById(elId).innerHTML = `<option value="">-- Ninguno --</option>` +
+      (arr || []).map(x => `<option value="${x.id}" ${x.id === cur ? 'selected' : ''}>${x.nombre}</option>`).join('');
+  };
+  fillSel('selFormacion', rf.formaciones, state.roster.formacion);
+  fillSel('selRasgo', rf.rasgos_heroicos, state.roster.rasgo);
+  fillSel('selArtefacto', rf.artefactos, state.roster.artefacto);
+  fillSel('selMonstruoso', rf.rasgos_monstruosos, state.roster.monstruoso);
+  document.getElementById('chkHechizos').checked = !!state.roster.hechizos;
+  document.getElementById('chkPlegarias').checked = !!state.roster.plegarias;
+
+  const q = (document.getElementById('rosterSearch').value || '').toLowerCase();
+  const units = (db.unidades || []).filter(u => u.nombre.toLowerCase().includes(q));
+  document.getElementById('rosterUnits').innerHTML = units.map(u => {
+    const active = state.roster.units.includes(u.id);
+    return `
+      <div class="card" style="border-color:${active ? '#14b8a6' : 'var(--border)'}; cursor:pointer;" onclick="toggleUnit('${u.id}')">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>${u.nombre}</strong>
+          <input type="checkbox" ${active ? 'checked' : ''} style="pointer-events:none; transform:scale(1.2);" />
+        </div>
+        <div class="stat-strip">
+          <span class="stat-box">Mov ${u.mov}</span>
+          <span class="stat-box">Salud ${u.salud}</span>
+          <span class="stat-box">Salv ${u.salvacion}</span>
+          <span class="stat-box">Ctrl ${u.control}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function saveRosterConfig() {
+  state.roster.formacion = document.getElementById('selFormacion').value;
+  state.roster.rasgo = document.getElementById('selRasgo').value;
+  state.roster.artefacto = document.getElementById('selArtefacto').value;
+  state.roster.monstruoso = document.getElementById('selMonstruoso').value;
+  state.roster.hechizos = document.getElementById('chkHechizos').checked;
+  state.roster.plegarias = document.getElementById('chkPlegarias').checked;
+  persist();
+}
+
+function toggleUnit(id) {
+  const i = state.roster.units.indexOf(id);
+  if (i >= 0) state.roster.units.splice(i, 1);
+  else state.roster.units.push(id);
+  persist(); renderHeader(); renderRoster();
+}
+
+function toggleAlertFilter() {
+  state.onlyAlerts = !state.onlyAlerts;
+  renderDB();
+}
+
+function renderDB() {
+  const q = (document.getElementById('dbSearch').value || '').toLowerCase();
+  const list = (db.unidades || []).filter(u => {
+    const hasAlert = u.claves_revisar || (u.claves || []).includes('REVISAR_CLAVES');
+    if (state.onlyAlerts && !hasAlert) return false;
+    return u.nombre.toLowerCase().includes(q) || (u.claves || []).join(' ').toLowerCase().includes(q);
+  });
+  document.getElementById('dbList').innerHTML = list.map(u => {
+    const hasAlert = u.claves_revisar || (u.claves || []).includes('REVISAR_CLAVES');
+    return `
+      <div class="card" style="border-color:${hasAlert ? 'var(--gold)' : 'var(--border)'}">
+        <div class="card-head">
+          <div>
+            <div class="card-title">${u.nombre} <span class="sub">(${u.fuente || 'Tomo'})</span></div>
+            <div class="stat-strip">
+              <span class="stat-box">Mov ${u.mov}</span>
+              <span class="stat-box">Salud ${u.salud}</span>
+              <span class="stat-box">Salv ${u.salvacion}</span>
+              <span class="stat-box">Ctrl ${u.control}</span>
+            </div>
+          </div>
+          <button onclick="openEdit('${u.id}')">✏️ Editar</button>
+        </div>
+        <div class="kw-list">
+          ${(u.claves || []).map(c => `<span class="kw ${c === 'REVISAR_CLAVES' ? 'alert' : ''}">${c}</span>`).join('')}
+        </div>
+        ${(u.armas && u.armas.length) ? `
+          <table>
+            <tr><th>Arma</th><th>Alc</th><th>Atq</th><th>Imp</th><th>Her</th><th>Perf</th><th>Dañ</th><th>Notas</th></tr>
+            ${u.armas.map(w => `<tr><td>${w.nombre}</td><td>${w.alc || '-'}</td><td>${w.atq}</td><td>${w.imp}</td><td>${w.her}</td><td>${w.perf}</td><td>${w.dan}</td><td>${w.notas || ''}</td></tr>`).join('')}
+          </table>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function openEdit(id) {
+  const u = db.unidades.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('editId').value = u.id;
+  document.getElementById('editTitle').textContent = 'Editar: ' + u.nombre;
+  document.getElementById('editNombre').value = u.nombre;
+  document.getElementById('editMov').value = u.mov;
+  document.getElementById('editSalud').value = u.salud;
+  document.getElementById('editSalv').value = u.salvacion;
+  document.getElementById('editCtrl').value = u.control;
+  document.getElementById('editClaves').value = (u.claves || []).join(', ');
+  document.getElementById('editHabs').value = JSON.stringify(u.habilidades || [], null, 2);
+  document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeModal() { document.getElementById('editModal').style.display = 'none'; }
+
+function saveUnitEdit() {
+  const id = document.getElementById('editId').value;
+  const u = db.unidades.find(x => x.id === id);
+  if (!u) return;
+  try {
+    u.nombre = document.getElementById('editNombre').value.trim();
+    u.mov = document.getElementById('editMov').value.trim();
+    u.salud = isNaN(Number(document.getElementById('editSalud').value)) ? document.getElementById('editSalud').value : Number(document.getElementById('editSalud').value);
+    u.salvacion = document.getElementById('editSalv').value.trim();
+    u.control = isNaN(Number(document.getElementById('editCtrl').value)) ? document.getElementById('editCtrl').value : Number(document.getElementById('editCtrl').value);
+    u.claves = document.getElementById('editClaves').value.split(',').map(s => s.trim()).filter(Boolean);
+    u.claves_revisar = u.claves.includes('REVISAR_CLAVES');
+    u.habilidades = JSON.parse(document.getElementById('editHabs').value);
+    persist(); closeModal(); renderAll();
+  } catch (e) {
+    alert('Error en el formato JSON de habilidades: ' + e.message);
+  }
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'seraphon-db.json';
+  a.click();
+}
+
+function importJSON(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed.unidades) throw new Error('El JSON no contiene el campo "unidades".');
+      db = parsed;
+      persist();
+      renderAll();
+      alert('✅ Base de datos importada: ' + db.unidades.length + ' unidades cargadas.');
+    } catch (err) {
+      alert('❌ Error al leer el JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderAll() { renderHeader(); renderPlay(); renderRoster(); renderDB(); }
+renderAll();
+</script>
+</body>
+</html>

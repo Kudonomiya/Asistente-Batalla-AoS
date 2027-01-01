@@ -45,13 +45,13 @@
     background: rgba(15,23,42,0.75); border: 1px solid var(--border); border-radius: 10px;
     padding: 6px 10px; display: flex; align-items: center; gap: 8px; font-size: 0.85rem;
   }
-  button, .btn-label {
+  button {
     background: var(--card2); color: var(--text); border: 1px solid var(--border);
     border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
     touch-action: manipulation; user-select: none;
   }
-  button:active, .btn-label:active { transform: scale(0.97); }
-  button.primary, .btn-label.primary { background: #0d9488; border-color: #14b8a6; color: #fff; }
+  button:active { transform: scale(0.97); }
+  button.primary { background: #0d9488; border-color: #14b8a6; color: #fff; }
   button.warn { background: #854d0e; border-color: #eab308; color: #fef08a; }
   button.danger { background: #991b1b; border-color: #ef4444; }
   button.active-turn { background: #0284c7; border-color: #38bdf8; }
@@ -63,6 +63,11 @@
   .nav-tabs button { flex: 1; min-width: 110px; padding: 10px; font-size: 0.9rem; }
   .nav-tabs button.selected { background: var(--teal); color: #042f2e; border-color: #5eead4; }
   .container { max-width: 1050px; margin: 0 auto; padding: 14px; }
+  .list-banner {
+    background: rgba(20, 184, 166, 0.12); border: 1px solid #14b8a6; border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
+    justify-content: space-between; align-items: center; gap: 8px; font-size: 0.84rem;
+  }
   .asterisms-bar {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 14px;
   }
@@ -118,12 +123,16 @@
   th { color: var(--muted); font-weight: 600; }
   .empty { text-align: center; padding: 28px; color: var(--muted); border: 1px dashed var(--border); border-radius: 12px; }
   .modal-bg {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: none; align-items: center;
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; align-items: center;
     justify-content: center; padding: 16px; z-index: 50;
   }
   .modal {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 600px;
-    width: 100%; max-height: 88vh; overflow-y: auto; padding: 16px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px; max-width: 680px;
+    width: 100%; max-height: 90vh; overflow-y: auto; padding: 16px;
+  }
+  .parse-preview {
+    background: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; margin-top: 10px; font-size: 0.82rem; line-height: 1.45;
   }
 </style>
 </head>
@@ -135,9 +144,10 @@
       <h1>🦎 SERAPHON · AoS 4ª Edición</h1>
       <div class="sub" id="dbMeta">Cargando base de datos...</div>
     </div>
-    <div style="display:flex; gap:6px;">
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+      <button type="button" class="primary" onclick="openListModal()">📋 Pegar Lista</button>
       <button type="button" onclick="resetTurn()">Nuevo Turno</button>
-      <button type="button" class="danger" onclick="resetBattle()">Reiniciar Batalla</button>
+      <button type="button" class="danger" onclick="resetBattle()">Reiniciar</button>
     </div>
   </div>
 
@@ -178,6 +188,15 @@
 
 <div class="container">
   <div id="view-play">
+    <div class="list-banner" id="listBanner">
+      <div>
+        <strong id="listTitleLabel">Sin lista importada</strong>
+        <div class="sub" id="listMetaLabel">Pega la exportación de la app oficial para filtrar habilidades concretas.</div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button type="button" onclick="openListModal()">✏️ Importar / Cambiar</button>
+      </div>
+    </div>
     <div class="asterisms-bar" id="asterismsBar"></div>
     <div class="phases-bar" id="phasesBar"></div>
     <div id="abilitiesFeed"></div>
@@ -185,7 +204,10 @@
 
   <div id="view-roster" style="display:none;">
     <div class="card">
-      <div class="card-title" style="margin-bottom:8px;">Configuración de Ejército</div>
+      <div class="card-head">
+        <div class="card-title">Configuración de Ejército</div>
+        <button type="button" class="primary" onclick="openListModal()">📋 Pegar Lista Oficial</button>
+      </div>
       <div class="grid-2">
         <div>
           <label class="sub">Formación de Batalla</label>
@@ -208,6 +230,7 @@
         <label><input type="checkbox" id="chkHechizos" checked onchange="saveRosterConfig()" /> Incluir Saber de Hechizos</label>
         <label><input type="checkbox" id="chkPlegarias" checked onchange="saveRosterConfig()" /> Incluir Saber de Plegarias</label>
       </div>
+      <div id="rosterImportedDetails" class="parse-preview" style="display:none;"></div>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin:12px 0 8px; gap:8px;">
@@ -235,6 +258,27 @@
   </div>
 </div>
 
+<!-- MODAL PEGAR LISTA OFICIAL -->
+<div class="modal-bg" id="listModal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong>📋 Importar Lista de Warhammer AoS App</strong>
+      <button type="button" onclick="closeListModal()">✕</button>
+    </div>
+    <p class="sub" style="margin:0 0 8px;">Pega aquí el texto exacto exportado desde la app oficial (regimientos, formación, saberes, rasgos, artefactos y Great Plan).</p>
+    <textarea id="listPasteArea" rows="12" placeholder="aaaa 1060/2000 pts&#10;-----&#10;Grand Alliance Order | Seraphon | Brightfang Warhost..."></textarea>
+    <div id="listParsePreview" class="parse-preview" style="display:none;"></div>
+    <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px;">
+      <button type="button" onclick="previewListImport()">🔍 Previsualizar</button>
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="closeListModal()">Cancelar</button>
+        <button type="button" class="primary" onclick="applyListImport()">✓ Aplicar a Mi Lista</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL EDICIÓN -->
 <div class="modal-bg" id="editModal">
   <div class="modal">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -276,8 +320,46 @@ const PHASES = [
   { id: 'reaccion', label: 'Reacciones', cls: 'b-reaccion' }
 ];
 
+const WARHOST_MAP = {
+  'thunderquake': 'hueste_golpetrueno',
+  'brightfang': 'hueste_colmillorradiante',
+  'shadowstrike': 'hueste_golpesombra',
+  'sunclaw': 'hueste_plumaveloz'
+};
+
+const HEROIC_TRAIT_MAP = {
+  'chosen hunter': 'cazador_elegido',
+  'arcane receptivity': 'receptividad_arcana',
+  'being of the stars': 'ser_estelar',
+  'arcane determination': 'determinacion_arcana',
+  'calm and collected': 'tranquilo_compuesto',
+  'lord of time and space': 'senor_tiempo_espacio'
+};
+
+const ARTEFACT_MAP = {
+  'coatl familiar': 'familiar_coatl',
+  'crest of chotec': 'cresta_chotec',
+  'golden almanac': 'almanaque_dorado'
+};
+
+const MONSTROUS_TRAIT_MAP = {
+  'armour cruncher': 'trituraarmaduras',
+  'titanic slam': 'golpetazo_titanico',
+  'chameleon camouflage': 'camuflaje_camaleonico'
+};
+
+const UNIT_ALIAS_MAP = {
+  'blessed tetaxi prophet of tepok': ['tetaxi', 'blessed tetaxi'],
+  'aggradon lancers': ['aggradon'],
+  'hunters of huanchi': ['huanchi', 'cazadores de huanchi'],
+  'kroxigor': ['kroxigor', 'kroxigores'],
+  'saurus astrolith bearer': ['astrolith', 'portador del astrolito'],
+  'skink oracle on troglodon': ['troglodon', 'oraculo eslizon'],
+  'realmshaper engine': ['realmshaper', 'motor moldeador']
+};
+
 const DEFAULT_DB = {
-  version: "1.0.1",
+  version: "1.0.2",
   faccion: "Seraphon",
   reglas_faccion: {
     rasgos_batalla: [
@@ -333,9 +415,14 @@ let state = JSON.parse(localStorage.getItem('aos4_seraphon_state')) || {
   round: 1, myTurn: true, cp: 4, aqshy: false, fury: 0,
   asterisms: { sotek: false, chotec: false, itzl: false, tepok: false },
   phase: 'todas', used: {},
-  roster: { units: ['slann_tomo'], formacion: 'hueste_golpetrueno', rasgo: '', artefacto: '', monstruoso: '', hechizos: true, plegarias: true },
+  roster: { units: [], formacion: '', rasgo: '', artefacto: '', monstruoso: '', hechizos: true, plegarias: true },
+  armyList: null,
   onlyAlerts: false
 };
+
+function normStr(s) {
+  return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
 
 function persist() {
   localStorage.setItem('aos4_seraphon_db', JSON.stringify(db));
@@ -368,6 +455,196 @@ function setTab(t) {
   if (t === 'db') renderDB();
 }
 
+function openListModal() {
+  document.getElementById('listPasteArea').value = state.armyList?.raw || '';
+  document.getElementById('listParsePreview').style.display = 'none';
+  document.getElementById('listModal').style.display = 'flex';
+}
+function closeListModal() { document.getElementById('listModal').style.display = 'none'; }
+
+function parseOfficialList(rawText) {
+  const lines = (rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = {
+    raw: rawText,
+    name: 'Lista sin nombre',
+    points: '',
+    warhost: '',
+    drops: '',
+    spellLore: '',
+    prayerLore: '',
+    manifestationLore: '',
+    tactics: [],
+    greatPlan: [],
+    generalName: '',
+    heroicTrait: '',
+    artefact: '',
+    monstrousTrait: '',
+    units: [],
+    terrain: []
+  };
+
+  if (lines.length) {
+    const mPts = lines[0].match(/^(.*?)\s+(\d+\/\d+\s*pts)$/i);
+    if (mPts) {
+      parsed.name = mPts[1].trim() || 'Lista';
+      parsed.points = mPts[2].trim();
+    } else {
+      parsed.name = lines[0];
+    }
+  }
+
+  let section = 'meta';
+  let lastUnit = null;
+
+  for (const line of lines.slice(1)) {
+    if (/^-{3,}$/.test(line)) continue;
+    if (/^Interpretation of the Great Plan$/i.test(line)) { section = 'greatPlan'; lastUnit = null; continue; }
+    if (/^(General's Regiment|Regiment \d+)$/i.test(line)) { section = 'regiment'; lastUnit = null; continue; }
+    if (/^Faction Terrain$/i.test(line)) { section = 'terrain'; lastUnit = null; continue; }
+    if (/^Created with Warhammer/i.test(line) || /^App:\s*v/i.test(line)) continue;
+
+    if (section === 'meta') {
+      if (line.includes('|')) {
+        const parts = line.split('|').map(p => p.trim());
+        parsed.warhost = parts[2] || parts[1] || '';
+      } else if (/^Drops:\s*/i.test(line)) {
+        parsed.drops = line.replace(/^Drops:\s*/i, '').trim();
+      } else if (/^Spell Lore\s*-\s*/i.test(line)) {
+        parsed.spellLore = line.replace(/^Spell Lore\s*-\s*/i, '').trim();
+      } else if (/^Prayer Lore\s*-\s*/i.test(line)) {
+        parsed.prayerLore = line.replace(/^Prayer Lore\s*-\s*/i, '').trim();
+      } else if (/^Manifestation Lore\s*-\s*/i.test(line)) {
+        parsed.manifestationLore = line.replace(/^Manifestation Lore\s*-\s*/i, '').trim();
+      } else if (/^Battle Tactics Cards:\s*/i.test(line)) {
+        parsed.tactics = line.replace(/^Battle Tactics Cards:\s*/i, '').split(/\s+and\s+|,\s*/i).map(s => s.trim()).filter(Boolean);
+      }
+      continue;
+    }
+
+    if (section === 'greatPlan') {
+      if (line.startsWith('-')) parsed.greatPlan.push(line.replace(/^-+\s*/, '').trim());
+      continue;
+    }
+
+    if (line.startsWith('-')) {
+      const opt = line.replace(/^-+\s*/, '').trim();
+      const optNorm = normStr(opt);
+      if (optNorm === 'general') {
+        if (lastUnit) parsed.generalName = lastUnit.name;
+      } else if (HEROIC_TRAIT_MAP[optNorm]) {
+        parsed.heroicTrait = opt;
+      } else if (ARTEFACT_MAP[optNorm]) {
+        parsed.artefact = opt;
+      } else if (MONSTROUS_TRAIT_MAP[optNorm]) {
+        parsed.monstrousTrait = opt;
+      } else if (lastUnit) {
+        lastUnit.upgrades.push(opt);
+      }
+      continue;
+    }
+
+    const mUnit = line.match(/^(.*?)\s*\((\d+)\)$/);
+    const unitObj = {
+      name: mUnit ? mUnit[1].trim() : line,
+      points: mUnit ? Number(mUnit[2]) : null,
+      upgrades: []
+    };
+    if (section === 'terrain') parsed.terrain.push(unitObj);
+    else parsed.units.push(unitObj);
+    lastUnit = unitObj;
+  }
+
+  return parsed;
+}
+
+function matchUnitId(unitName) {
+  const n = normStr(unitName);
+  const direct = (db.unidades || []).find(u => normStr(u.nombre) === n);
+  if (direct) return direct.id;
+
+  for (const [aliasKey, terms] of Object.entries(UNIT_ALIAS_MAP)) {
+    if (n.includes(aliasKey) || terms.some(t => n.includes(normStr(t)))) {
+      const hit = (db.unidades || []).find(u => terms.some(t => normStr(u.nombre).includes(normStr(t))));
+      if (hit) return hit.id;
+    }
+  }
+  const partial = (db.unidades || []).find(u => normStr(u.nombre).includes(n) || n.includes(normStr(u.nombre).split(' ')[0]));
+  return partial ? partial.id : null;
+}
+
+function previewListImport() {
+  const raw = document.getElementById('listPasteArea').value;
+  const p = parseOfficialList(raw);
+  const matched = p.units.map(u => ({ ...u, matchedId: matchUnitId(u.name) }));
+  const box = document.getElementById('listParsePreview');
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div><strong>${p.name}</strong> ${p.points ? `(${p.points})` : ''} · Drops: ${p.drops || '-'}</div>
+    <div>Formación: <b>${p.warhost || '-'}</b> · Manifestación: <b>${p.manifestationLore || '-'}</b></div>
+    <div>Rasgo: <b>${p.heroicTrait || '-'}</b> · Artefacto: <b>${p.artefact || '-'}</b> · Monstruoso: <b>${p.monstrousTrait || '-'}</b></div>
+    <div>Great Plan: ${p.greatPlan.length ? p.greatPlan.join(', ') : '-'}</div>
+    <div>Unidades (${matched.length}): ${matched.map(u => `${u.name}${u.matchedId ? ' ✓' : ' (nueva)'}`).join(', ')}</div>
+  `;
+}
+
+function applyListImport() {
+  const raw = document.getElementById('listPasteArea').value;
+  const p = parseOfficialList(raw);
+  if (!p.units.length && !p.terrain.length) {
+    alert('No se detectaron unidades en el texto pegado.');
+    return;
+  }
+
+  const wNorm = normStr(p.warhost);
+  let formacionId = state.roster.formacion;
+  for (const [k, v] of Object.entries(WARHOST_MAP)) {
+    if (wNorm.includes(k)) { formacionId = v; break; }
+  }
+
+  const rasgoId = HEROIC_TRAIT_MAP[normStr(p.heroicTrait)] || '';
+  const artefactoId = ARTEFACT_MAP[normStr(p.artefact)] || '';
+  const monstruosoId = MONSTROUS_TRAIT_MAP[normStr(p.monstrousTrait)] || '';
+
+  const rosterUnitIds = [];
+  for (const u of [...p.units, ...p.terrain]) {
+    let uid = matchUnitId(u.name);
+    if (!uid) {
+      uid = 'imp_' + normStr(u.name).replace(/\s+/g, '_');
+      if (!(db.unidades || []).some(x => x.id === uid)) {
+        db.unidades.push({
+          id: uid,
+          nombre: u.name,
+          fuente: 'Lista App',
+          mov: '-',
+          salud: '-',
+          salvacion: '-',
+          control: '-',
+          puntos_lista: u.points,
+          claves_revisar: true,
+          claves: ['REVISAR_CLAVES', 'IMPORTADA_APP'],
+          armas: [],
+          habilidades: []
+        });
+      }
+    }
+    if (!rosterUnitIds.includes(uid)) rosterUnitIds.push(uid);
+  }
+
+  state.roster.units = rosterUnitIds;
+  state.roster.formacion = formacionId;
+  state.roster.rasgo = rasgoId;
+  state.roster.artefacto = artefactoId;
+  state.roster.monstruoso = monstruosoId;
+  state.roster.hechizos = !!p.spellLore || state.roster.hechizos;
+  state.roster.plegarias = !!p.prayerLore || state.roster.plegarias;
+  state.armyList = p;
+
+  persist();
+  closeListModal();
+  renderAll();
+  alert(`✅ Lista "${p.name}" aplicada (${rosterUnitIds.length} unidades).`);
+}
+
 function renderHeader() {
   document.getElementById('roundVal').textContent = state.round;
   document.getElementById('cpVal').textContent = state.cp;
@@ -380,10 +657,18 @@ function renderHeader() {
   document.getElementById('rosterCount').textContent = state.roster.units.length;
   const alerts = (db.unidades || []).filter(u => u.claves_revisar || (u.claves || []).includes('REVISAR_CLAVES')).length;
   document.getElementById('alertCount').textContent = alerts;
-  document.getElementById('dbMeta').textContent = `${db.unidades.length} warscrolls cargados · v${db.version || '1.0'}`;
+  document.getElementById('dbMeta').textContent = `${db.unidades.length} warscrolls · v${db.version || '1.0'}`;
 }
 
 function renderPlay() {
+  const pList = state.armyList;
+  document.getElementById('listTitleLabel').textContent = pList
+    ? `📋 ${pList.name} ${pList.points ? `(${pList.points})` : ''} · ${pList.warhost || 'Seraphon'}`
+    : 'Sin lista importada';
+  document.getElementById('listMetaLabel').textContent = pList
+    ? `General: ${pList.generalName || '-'} · Rasgo: ${pList.heroicTrait || '-'} · Artefacto: ${pList.artefact || '-'} · Monstruoso: ${pList.monstrousTrait || '-'} · Great Plan: ${pList.greatPlan.join(', ') || '-'}`
+    : 'Pega la exportación de la app oficial para filtrar habilidades concretas.';
+
   const astDefs = [
     { k: 'sotek', label: '🐍 Espirales de Sotek' },
     { k: 'chotec', label: '☀️ Rayos de Chotec' },
@@ -407,13 +692,13 @@ function renderPlay() {
   const form = (rf.formaciones || []).find(f => f.id === state.roster.formacion);
   if (form) items.push({ uid: form.id, unit: 'Formación de Batalla', ...form });
   const rasgo = (rf.rasgos_heroicos || []).find(r => r.id === state.roster.rasgo);
-  if (rasgo) items.push({ uid: rasgo.id, unit: 'Rasgo Heroico', ...rasgo });
+  if (rasgo) items.push({ uid: rasgo.id, unit: `Rasgo Heroico (${pList?.generalName || 'General'})`, ...rasgo });
   const art = (rf.artefactos || []).find(a => a.id === state.roster.artefacto);
   if (art) items.push({ uid: art.id, unit: 'Artefacto de Poder', ...art });
   const monst = (rf.rasgos_monstruosos || []).find(m => m.id === state.roster.monstruoso);
-  if (monst) items.push({ uid: monst.id, unit: 'Rasgo Monstruoso', ...monst });
-  if (state.roster.hechizos) (rf.hechizos || []).forEach(h => items.push({ uid: h.id, unit: 'Saber de Hechizos', fase: 'heroe', frecuencia: 'Tu fase de héroe - Hechizo ' + (h.dificultad || ''), ...h }));
-  if (state.roster.plegarias) (rf.plegarias || []).forEach(p => items.push({ uid: p.id, unit: 'Saber de Plegarias', fase: 'heroe', frecuencia: 'Tu fase de héroe - Plegaria ' + (p.dificultad || ''), ...p }));
+  if (monst) items.push({ uid: monst.id, unit: 'Rasgo Monstruoso (Aqshy)', ...monst });
+  if (state.roster.hechizos) (rf.hechizos || []).forEach(h => items.push({ uid: h.id, unit: pList?.spellLore || 'Saber de Hechizos', fase: 'heroe', frecuencia: 'Tu fase de héroe - Hechizo', ...h }));
+  if (state.roster.plegarias) (rf.plegarias || []).forEach(p => items.push({ uid: p.id, unit: pList?.prayerLore || 'Saber de Plegarias', fase: 'heroe', frecuencia: 'Tu fase de héroe - Plegaria', ...p }));
 
   (db.unidades || []).filter(u => state.roster.units.includes(u.id)).forEach(u => {
     (u.habilidades || []).forEach((h, idx) => {
@@ -430,7 +715,7 @@ function renderPlay() {
 
   const feed = document.getElementById('abilitiesFeed');
   if (!filtered.length) {
-    feed.innerHTML = `<div class="empty">No hay habilidades activas para este filtro/turno. Prueba otra fase o añade unidades en <b>Mi Lista</b>.</div>`;
+    feed.innerHTML = `<div class="empty">No hay habilidades activas para este filtro/turno. Prueba otra fase o pega tu lista con <b>📋 Pegar Lista</b>.</div>`;
     return;
   }
   feed.innerHTML = filtered.map(it => {
@@ -472,6 +757,14 @@ function renderRoster() {
   document.getElementById('chkHechizos').checked = !!state.roster.hechizos;
   document.getElementById('chkPlegarias').checked = !!state.roster.plegarias;
 
+  const det = document.getElementById('rosterImportedDetails');
+  if (state.armyList) {
+    det.style.display = 'block';
+    det.innerHTML = `<strong>Lista importada:</strong> ${state.armyList.name} (${state.armyList.points || '-'}) · Manifestación: ${state.armyList.manifestationLore || '-'} · Tácticas: ${(state.armyList.tactics || []).join(', ') || '-'}`;
+  } else {
+    det.style.display = 'none';
+  }
+
   const q = (document.getElementById('rosterSearch').value || '').toLowerCase();
   const units = (db.unidades || []).filter(u => u.nombre.toLowerCase().includes(q));
   document.getElementById('rosterUnits').innerHTML = units.map(u => {
@@ -510,10 +803,7 @@ function toggleUnit(id) {
   persist(); renderHeader(); renderRoster();
 }
 
-function toggleAlertFilter() {
-  state.onlyAlerts = !state.onlyAlerts;
-  renderDB();
-}
+function toggleAlertFilter() { state.onlyAlerts = !state.onlyAlerts; renderDB(); }
 
 function renderDB() {
   const q = (document.getElementById('dbSearch').value || '').toLowerCase();
@@ -541,12 +831,6 @@ function renderDB() {
         <div class="kw-list">
           ${(u.claves || []).map(c => `<span class="kw ${c === 'REVISAR_CLAVES' ? 'alert' : ''}">${c}</span>`).join('')}
         </div>
-        ${(u.armas && u.armas.length) ? `
-          <table>
-            <tr><th>Arma</th><th>Alc</th><th>Atq</th><th>Imp</th><th>Her</th><th>Perf</th><th>Dañ</th><th>Notas</th></tr>
-            ${u.armas.map(w => `<tr><td>${w.nombre}</td><td>${w.alc || '-'}</td><td>${w.atq}</td><td>${w.imp}</td><td>${w.her}</td><td>${w.perf}</td><td>${w.dan}</td><td>${w.notas || ''}</td></tr>`).join('')}
-          </table>
-        ` : ''}
       </div>
     `;
   }).join('');
@@ -566,7 +850,6 @@ function openEdit(id) {
   document.getElementById('editHabs').value = JSON.stringify(u.habilidades || [], null, 2);
   document.getElementById('editModal').style.display = 'flex';
 }
-
 function closeModal() { document.getElementById('editModal').style.display = 'none'; }
 
 function saveUnitEdit() {
